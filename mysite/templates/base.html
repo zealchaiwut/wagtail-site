@@ -1,0 +1,170 @@
+{% load static wagtailcore_tags wagtailuserbar %}
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>
+            {% block title %}
+            {% if page.seo_title %}{{ page.seo_title }}{% else %}{{ page.title }}{% endif %}
+            {% endblock %}
+            {% block title_suffix %}
+            {% wagtail_site as current_site %}
+            {% if current_site and current_site.site_name %}- {{ current_site.site_name }}{% endif %}
+            {% endblock %}
+        </title>
+        {% if page.search_description %}
+        <meta name="description" content="{{ page.search_description }}" />
+        {% endif %}
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+        {% if request.in_preview_panel %}
+        <base target="_blank">
+        {% endif %}
+
+        <link rel="stylesheet" type="text/css" href="{% static 'css/mysite.css' %}">
+        <script src="https://cdn.tailwindcss.com"></script>
+
+        {% block extra_css %}{% endblock %}
+    </head>
+
+    <body class="{% block body_class %}{% endblock %} bg-white text-gray-800 min-h-screen flex flex-col">
+        {% wagtailuserbar %}
+
+        {# ── Shared Navbar ── #}
+        <nav class="bg-[#0a1f44] text-white flex-shrink-0">
+            <div class="max-w-7xl mx-auto px-4 flex items-center justify-between h-16">
+                <a href="/" class="flex items-center gap-3 hover:opacity-80 transition">
+                    <div class="w-9 h-9 rounded-full bg-blue-400 flex items-center justify-center font-bold text-sm">CBR</div>
+                    <span class="text-sm font-semibold leading-tight">Cross-Border<br>Compliance Platform</span>
+                </a>
+                <div class="hidden md:flex items-center gap-6 text-sm">
+                    <a href="/" class="hover:text-blue-300">Home</a>
+                    <a href="#" class="hover:text-blue-300">Governance</a>
+                    <button class="hover:text-blue-300 flex items-center gap-1">Laws & Related Policies <span class="text-xs">▾</span></button>
+                    <button class="hover:text-blue-300 flex items-center gap-1">News & Updates <span class="text-xs">▾</span></button>
+                    <button class="hover:text-blue-300 flex items-center gap-1">Training & Development <span class="text-xs">▾</span></button>
+                    <button class="hover:text-blue-300 flex items-center gap-1">Self-Assessment <span class="text-xs">▾</span></button>
+
+                    {# Search box #}
+                    <form action="{% url 'search' %}" method="get" class="flex items-center">
+                        <div class="flex items-center bg-white bg-opacity-10 hover:bg-opacity-20 rounded-full px-3 py-1 gap-2 transition">
+                            <input
+                                type="text"
+                                name="query"
+                                placeholder="Search..."
+                                value="{{ request.GET.query }}"
+                                class="bg-transparent text-white placeholder-blue-200 text-sm outline-none w-32 focus:w-44 transition-all duration-300"
+                            >
+                            <button type="submit" class="text-blue-200 hover:text-white text-sm">&#128269;</button>
+                        </div>
+                    </form>
+
+                    {# Auth section #}
+                    {% if request.user.is_authenticated %}
+                    <div class="flex items-center gap-3">
+                        {# Notification bell #}
+                        <div class="relative" id="noti-wrapper">
+                            <button onclick="toggleNoti(event)" class="relative text-blue-200 hover:text-white transition" title="Notifications">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                                </svg>
+                                {% if draft_count %}
+                                <span class="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] font-bold leading-none rounded-full w-4 h-4 flex items-center justify-center">
+                                    {{ draft_count }}
+                                </span>
+                                {% endif %}
+                            </button>
+
+                            {# Notification dropdown #}
+                            <div id="noti-panel"
+                                 class="hidden absolute right-0 top-full mt-3 w-80 bg-white text-gray-800 rounded-xl shadow-2xl overflow-hidden z-50"
+                                 style="border: 1px solid #e5e7eb;">
+                                <div class="px-4 py-3 bg-gray-50 border-b border-gray-100 flex items-center justify-between">
+                                    <span class="text-sm font-semibold text-gray-700">Draft Pages</span>
+                                    {% if draft_count %}
+                                    <span class="text-xs bg-red-100 text-red-600 font-semibold px-2 py-0.5 rounded-full">{{ draft_count }} pending</span>
+                                    {% endif %}
+                                </div>
+                                <ul class="divide-y divide-gray-100 max-h-80 overflow-y-auto">
+                                    {% for draft in draft_pages %}
+                                    <li>
+                                        <a href="/admin/pages/{{ draft.pk }}/edit/"
+                                           class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50 transition">
+                                            <div class="mt-0.5 w-2 h-2 rounded-full bg-amber-400 flex-shrink-0 mt-2"></div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-sm font-medium text-gray-800 truncate">{{ draft.title }}</p>
+                                                <p class="text-xs text-gray-400 mt-0.5">{{ draft.content_type.app_label|title }} · Draft</p>
+                                            </div>
+                                            <span class="text-xs text-blue-500 flex-shrink-0 mt-1">Edit →</span>
+                                        </a>
+                                    </li>
+                                    {% empty %}
+                                    <li class="px-4 py-6 text-center text-sm text-gray-400">No draft pages</li>
+                                    {% endfor %}
+                                </ul>
+                                {% if draft_count > 20 %}
+                                <div class="px-4 py-2 bg-gray-50 border-t border-gray-100 text-center">
+                                    <a href="/admin/pages/?ordering=latest_revision_created_at" class="text-xs text-blue-600 hover:underline">View all {{ draft_count }} drafts in admin →</a>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {# User avatar + logout dropdown #}
+                        <div class="relative group">
+                            <button class="w-8 h-8 rounded-full bg-blue-500 hover:bg-blue-400 flex items-center justify-center text-sm font-bold uppercase transition">
+                                {{ request.user.first_name|first|default:request.user.username|first }}
+                            </button>
+                            {# Dropdown #}
+                            <div class="absolute right-0 top-full mt-2 w-44 bg-white text-gray-800 rounded-lg shadow-lg py-1 hidden group-hover:block z-50">
+                                <div class="px-4 py-2 text-xs text-gray-500 border-b border-gray-100">
+                                    {% if request.user.get_full_name %}{{ request.user.get_full_name }}{% else %}{{ request.user.username }}{% endif %}
+                                </div>
+                                <form method="post" action="{% url 'wagtailadmin_logout' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-50 text-red-600">
+                                        Sign out
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% else %}
+                    <a href="{% url 'wagtailadmin_login' %}?next={{ request.path }}"
+                       class="text-sm font-semibold bg-blue-500 hover:bg-blue-400 text-white px-4 py-1.5 rounded-full transition">
+                        Login
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </nav>
+
+        {% block content %}{% endblock %}
+
+        {# ── Contact Us sticky button ── #}
+        <div class="fixed bottom-8 right-0 z-50">
+            <a href="#"
+               class="bg-gray-700 hover:bg-gray-800 text-white text-xs font-semibold px-3 py-3 rounded-l-lg shadow-lg"
+               style="writing-mode: vertical-rl; text-orientation: mixed; letter-spacing: 0.15em;">
+                CONTACT US
+            </a>
+        </div>
+
+        <script type="text/javascript" src="{% static 'js/mysite.js' %}"></script>
+        {% block extra_js %}{% endblock %}
+        <script>
+        function toggleNoti(e) {
+            e.stopPropagation();
+            var panel = document.getElementById('noti-panel');
+            panel.classList.toggle('hidden');
+        }
+        document.addEventListener('click', function(e) {
+            var wrapper = document.getElementById('noti-wrapper');
+            var panel = document.getElementById('noti-panel');
+            if (panel && wrapper && !wrapper.contains(e.target)) {
+                panel.classList.add('hidden');
+            }
+        });
+        </script>
+    </body>
+</html>

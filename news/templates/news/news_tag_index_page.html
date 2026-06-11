@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{% block body_class %}template-news-tag-index{% endblock %}
+
+{% block content %}
+<main class="max-w-5xl mx-auto px-4 py-8 min-h-[60vh]">
+
+    <nav class="text-sm text-blue-600 mb-6 flex items-center gap-1">
+        <a href="/" class="hover:underline">Home</a>
+        <span class="text-gray-400">›</span>
+        <span class="text-gray-600">Tagged "{{ request.GET.tag }}"</span>
+    </nav>
+
+    <h1 class="text-xl font-semibold text-gray-800 mb-6">News tagged "{{ request.GET.tag }}"</h1>
+
+    <div class="divide-y divide-gray-200">
+        {% for post in newspages %}
+        <div class="py-4 flex items-start gap-3">
+            <div class="mt-1 w-4 h-5 rounded-sm bg-blue-700 flex-shrink-0"></div>
+            <div>
+                <a href="{% pageurl post %}" class="text-blue-700 hover:underline text-sm font-medium">{{ post.title }}</a>
+                <p class="text-gray-400 text-xs mt-1">{{ post.date|date:"j F Y" }}</p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-gray-500 py-8 text-center">No posts found.</p>
+        {% endfor %}
+    </div>
+
+</main>
+{% endblock %}

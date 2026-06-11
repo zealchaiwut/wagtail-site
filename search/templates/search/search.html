@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{% block body_class %}template-searchresults{% endblock %}
+{% block title %}Search{% endblock %}
+
+{% block content %}
+<main class="max-w-5xl mx-auto px-4 py-8 min-h-[60vh]">
+
+    {# Breadcrumb #}
+    <nav class="text-sm text-blue-600 mb-6 flex items-center gap-1">
+        <a href="/" class="hover:underline">Home</a>
+        <span class="text-gray-400">›</span>
+        <span class="text-gray-600">Search</span>
+    </nav>
+
+    <h1 class="text-xl font-semibold text-gray-800 mb-6">
+        {% if search_query %}
+            Results for "<span class="text-blue-700">{{ search_query }}</span>"
+        {% else %}
+            Search
+        {% endif %}
+    </h1>
+
+    {# Search form #}
+    <form action="{% url 'search' %}" method="get" class="mb-8">
+        <div class="flex items-center border border-gray-300 rounded-lg overflow-hidden max-w-xl shadow-sm">
+            <input
+                type="text"
+                name="query"
+                value="{{ search_query }}"
+                placeholder="Type to search..."
+                class="flex-1 px-4 py-2 text-sm outline-none text-gray-700"
+            >
+            <button type="submit"
+                    class="bg-blue-700 hover:bg-blue-800 text-white text-sm px-5 py-2 transition">
+                Search
+            </button>
+        </div>
+    </form>
+
+    {# Results #}
+    {% if results_with_snippets %}
+        <div class="divide-y divide-gray-200">
+            {% for item in results_with_snippets %}
+            <div class="py-5 flex items-start gap-3">
+                {# Left accent bar — colour per category #}
+                <div class="mt-1 w-4 h-5 rounded-sm flex-shrink-0
+                    {% if item.page_type == 'news' %}bg-[#163e7c]
+                    {% elif item.page_type == 'reg' %}bg-sky-500
+                    {% elif item.page_type == 'training' %}bg-emerald-600
+                    {% elif item.page_type == 'tools' %}bg-amber-600
+                    {% else %}bg-gray-400{% endif %}">
+                </div>
+                <div class="flex-1 min-w-0">
+
+                    {# Type badge + title row + EN|TH toggle #}
+                    <div class="flex items-center gap-2 flex-wrap">
+                        {% if item.page_type == 'news' %}
+                        <span class="text-xs font-semibold bg-[#163e7c] text-white px-2 py-0.5 rounded-full flex-shrink-0">News & Updates</span>
+                        {% elif item.page_type == 'reg' %}
+                        <span class="text-xs font-semibold bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full flex-shrink-0">Laws & Regulations</span>
+                        {% elif item.page_type == 'training' %}
+                        <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full flex-shrink-0">Training & Development</span>
+                        {% elif item.page_type == 'tools' %}
+                        <span class="text-xs font-semibold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex-shrink-0">Tools & Services</span>
+                        {% endif %}
+
+                        <a href="{% pageurl item.page %}"
+                           class="text-sm font-medium hover:underline flex-1 min-w-0
+                               {% if item.page_type == 'news' %}text-[#163e7c]
+                               {% elif item.page_type == 'reg' %}text-sky-600
+                               {% elif item.page_type == 'training' %}text-emerald-700
+                               {% elif item.page_type == 'tools' %}text-amber-700
+                               {% else %}text-gray-700{% endif %}">
+                            {{ item.highlighted_title }}
+                        </a>
+
+                        {% if item.page_type != 'reg' %}
+                        <span class="text-xs font-semibold flex-shrink-0 ml-auto
+                            {% if item.page_type == 'news' %}text-[#163e7c]
+                            {% elif item.page_type == 'training' %}text-emerald-700
+                            {% elif item.page_type == 'tools' %}text-amber-700
+                            {% else %}text-gray-500{% endif %}">
+                            <a href="{% pageurl item.page %}?lang=en" class="hover:underline">EN</a>
+                            <span class="opacity-40 mx-0.5">|</span>
+                            <a href="{% pageurl item.page %}?lang=th" class="hover:underline">TH</a>
+                        </span>
+                        {% endif %}
+                    </div>
+
+                    {# Snippet #}
+                    {% if item.snippet %}
+                    <p class="text-gray-500 text-xs mt-1 leading-relaxed">{{ item.snippet }}</p>
+                    {% elif item.page.search_description %}
+                    <p class="text-gray-500 text-xs mt-1">{{ item.page.search_description }}</p>
+                    {% endif %}
+
+                    {# Attachments line #}
+                    {% if item.page_type == 'reg' %}
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        {% if item.attachments %}
+                            {% for att in item.attachments %}
+                            <a href="{{ att.document.url }}"
+                               class="inline-flex items-center gap-1.5 text-xs text-blue-700 hover:underline bg-blue-50 border border-blue-100 rounded px-2 py-1"
+                               target="_blank" rel="noopener">
+                                📎 {{ att.display_title }}
+                                {% if att.language %}
+                                <span class="font-bold px-1.5 py-0.5 rounded-full text-white text-[10px]
+                                    {% if att.language == 'en' %}bg-[#163e7c]{% elif att.language == 'th' %}bg-sky-500{% endif %}">
+                                    {{ att.language|upper }}
+                                </span>
+                                {% endif %}
+                            </a>
+                            {% endfor %}
+                        {% else %}
+                            <span class="text-xs text-gray-400">📎 <em>No attachments</em></span>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="mt-1 text-xs text-gray-500">
+                        {% if item.attachments %}
+                            {% for att in item.attachments %}
+                            <a href="{{ att.document.url }}"
+                               class="inline-flex items-center gap-1 text-blue-600 hover:underline mr-3"
+                               target="_blank" rel="noopener">
+                                📎 {{ att.display_title }}
+                            </a>
+                            {% endfor %}
+                        {% else %}
+                            <span>📎 <em class="text-gray-400">N/A</em></span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Pagination #}
+        {% if search_results.has_previous or search_results.has_next %}
+        <div class="flex items-center gap-4 mt-8 text-sm">
+            {% if search_results.has_previous %}
+            <a href="{% url 'search' %}?query={{ search_query|urlencode }}&page={{ search_results.previous_page_number }}"
+               class="text-blue-600 hover:underline">← Previous</a>
+            {% endif %}
+            <span class="text-gray-400">Page {{ search_results.number }} of {{ search_results.paginator.num_pages }}</span>
+            {% if search_results.has_next %}
+            <a href="{% url 'search' %}?query={{ search_query|urlencode }}&page={{ search_results.next_page_number }}"
+               class="text-blue-600 hover:underline">Next →</a>
+            {% endif %}
+        </div>
+        {% endif %}
+
+    {% elif search_query %}
+        <p class="text-gray-500 text-sm">No results found for "<strong>{{ search_query }}</strong>". Try a different keyword.</p>
+    {% endif %}
+
+</main>
+{% endblock %}

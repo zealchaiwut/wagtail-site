@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{% block body_class %}template-blog-tag-index{% endblock %}
+
+{% block content %}
+    <h1>Posts tagged "{{ request.GET.tag }}"</h1>
+
+    {% for post in regpages %}
+        <article>
+            <h2><a href="{% pageurl post %}">{{ post.title }}</a></h2>
+            <p>{{ post.date }} — {{ post.intro }}</p>
+        </article>
+    {% empty %}
+        <p>No posts found.</p>
+    {% endfor %}
+{% endblock %}

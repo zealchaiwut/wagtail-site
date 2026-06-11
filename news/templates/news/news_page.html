@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+
+{% block body_class %}template-news-page{% endblock %}
+
+{% block content %}
+
+{# ── Hero banner ── #}
+<div class="w-full h-56 md:h-64 bg-gradient-to-br from-[#163e7c] via-[#1a5290] to-[#24638a] relative overflow-hidden flex items-center justify-center">
+    <div class="absolute inset-0 opacity-20"
+         style="background-image: radial-gradient(circle, #60a5fa 1px, transparent 1px); background-size: 28px 28px;"></div>
+    {% with hero=page.main_image %}
+    {% if hero %}
+        {% image hero fill-1400x400 class="absolute inset-0 w-full h-full object-cover opacity-40" %}
+    {% endif %}
+    {% endwith %}
+    <div class="relative text-white flex gap-8 text-2xl select-none pointer-events-none opacity-60">
+        <span style="margin-top:-20px">📍</span>
+        <span style="margin-top:10px">📍</span>
+        <span style="margin-top:-10px">📍</span>
+        <span style="margin-top:20px">📍</span>
+        <span style="margin-top:-5px">📍</span>
+    </div>
+</div>
+
+{# ── Content ── #}
+<main class="max-w-7xl mx-auto px-6 py-8 min-h-[60vh]">
+
+    {# Breadcrumb #}
+    <nav class="text-sm text-blue-600 mb-4 flex items-center gap-1 flex-wrap">
+        <a href="/" class="hover:underline">Home</a>
+        <span class="text-gray-400">›</span>
+        {% if page.get_parent %}
+        <a href="{% pageurl page.get_parent %}" class="hover:underline">{{ page.get_parent.title }}</a>
+        <span class="text-gray-400">›</span>
+        {% endif %}
+        <span class="text-gray-600">{{ page.title }}</span>
+    </nav>
+
+    {# Title + badge #}
+    <div class="flex items-start justify-between gap-4 flex-wrap mb-3">
+        <div class="flex items-start gap-2 flex-wrap flex-1 min-w-0">
+            <h2 class="text-2xl font-bold text-[#163e7c] leading-snug">
+                <span class="lang-en">{{ page.title }}</span>
+                <span class="lang-th hidden">{{ page.title_th|default:page.title }}</span>
+            </h2>
+            {% if page.first_published_at %}
+            <span class="text-xs bg-yellow-400 text-yellow-900 font-bold px-1.5 py-0.5 rounded mt-1 flex-shrink-0">NEW</span>
+            {% endif %}
+        </div>
+        {# Language switcher — segmented pill #}
+        <div class="inline-flex rounded-full overflow-hidden flex-shrink-0" style="border: 2px solid #163e7c;">
+            <button id="btn-en" onclick="setLang('en')"
+                    style="padding: 6px 20px; font-size: 0.875rem; font-weight: 600; background: #163e7c; color: white; transition: background 0.15s, color 0.15s;">EN</button>
+            <button id="btn-th" onclick="setLang('th')"
+                    style="padding: 6px 20px; font-size: 0.875rem; font-weight: 600; background: white; color: #163e7c; transition: background 0.15s, color 0.15s;">TH</button>
+        </div>
+    </div>
+
+    {# Tags — above date #}
+    {% if page.tags.all %}
+    <div class="flex flex-wrap gap-2 mb-3">
+        {% for tag in page.tags.all %}
+        <a href="{% pageurl page.get_parent %}?tag={{ tag }}"
+           class="text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 px-2 py-1 rounded-full">
+            {{ tag }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Meta #}
+    <div class="flex items-center gap-4 text-xs text-gray-400 mb-6 flex-wrap">
+        <span>{{ page.date|date:"j F Y" }}</span>
+        {% with authors=page.authors.all %}
+        {% if authors %}
+        <span>· {% for author in authors %}{{ author.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    {# Body — full width #}
+    <div class="text-sm text-gray-700 leading-relaxed space-y-4 mb-8">
+        <div class="lang-en">{{ page.body_en|richtext }}</div>
+        <div class="lang-th hidden">{{ page.body_th|richtext }}</div>
+    </div>
+
+    {# Impact on Oversea Branch — below body #}
+    {% if page.impact_en or page.impact_th %}
+    <div class="border-t border-gray-100 pt-6 mb-6">
+        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Impact on Oversea Branch</p>
+        <div class="text-sm text-gray-700 leading-relaxed space-y-3">
+            <div class="lang-en">{{ page.impact_en|richtext }}</div>
+            <div class="lang-th hidden">{{ page.impact_th|richtext }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    {# Effective date + Source #}
+    <div class="border-t border-gray-100 pt-4 flex flex-wrap gap-6 text-sm text-gray-600 mb-6">
+        {% if page.effective_date %}
+        <div>
+            <span class="font-semibold text-gray-800">Effective Date:</span>
+            {{ page.effective_date|date:"j F Y" }}
+        </div>
+        {% endif %}
+        {% if page.source %}
+        <div>
+            <span class="font-semibold text-gray-800">Source:</span>
+            <a href="{{ page.source }}" class="text-blue-600 hover:underline" target="_blank" rel="noopener">{{ page.source }}</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {# Attachments #}
+    {% with attachments=page.attachments.all %}
+    {% if attachments %}
+    <div class="mb-8">
+        <h2 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Attachments</h2>
+        <ul class="space-y-2">
+            {% for attachment in attachments %}
+            <li>
+                <a href="{{ attachment.document.url }}"
+                   class="inline-flex items-center gap-2 text-sm text-blue-700 hover:underline"
+                   target="_blank" rel="noopener">
+                    📎 {{ attachment.display_title }}
+                </a>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {# Back link #}
+    {% if page.get_parent %}
+    <div class="border-t border-gray-100 pt-6">
+        <a href="{% pageurl page.get_parent %}" class="text-sm text-blue-600 hover:underline">← Back to {{ page.get_parent.title }}</a>
+    </div>
+    {% endif %}
+
+</main>
+
+<script>
+function setLang(lang) {
+    document.querySelectorAll('.lang-en').forEach(function(el) {
+        el.classList.toggle('hidden', lang !== 'en');
+    });
+    document.querySelectorAll('.lang-th').forEach(function(el) {
+        el.classList.toggle('hidden', lang !== 'th');
+    });
+    var enBtn = document.getElementById('btn-en');
+    var thBtn = document.getElementById('btn-th');
+    enBtn.style.background = lang === 'en' ? '#163e7c' : 'white';
+    enBtn.style.color     = lang === 'en' ? 'white'    : '#163e7c';
+    thBtn.style.background = lang === 'th' ? '#163e7c' : 'white';
+    thBtn.style.color     = lang === 'th' ? 'white'    : '#163e7c';
+    try { localStorage.setItem('cbr-lang', lang); } catch(e) {}
+}
+var urlLang = new URLSearchParams(window.location.search).get('lang');
+setLang(urlLang || localStorage.getItem('cbr-lang') || 'en');
+</script>
+{% endblock %}

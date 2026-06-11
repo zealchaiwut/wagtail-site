@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags %}
+
+{% block body_class %}template-homepage{% endblock %}
+
+{% block content %}
+
+{# ── Full-width hero ── #}
+<div class="w-full relative overflow-hidden flex items-center justify-center"
+     style="height: 30vh; background: linear-gradient(135deg, #0a1f44 0%, #163e7c 50%, #1a5290 100%);">
+    {# Dot grid pattern #}
+    <div class="absolute inset-0"
+         style="background-image: radial-gradient(circle, rgba(96,165,250,0.25) 1px, transparent 1px); background-size: 32px 32px;"></div>
+    {# Pin icons #}
+    <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+        <div class="relative w-full h-full opacity-30 text-3xl">
+            <span class="absolute" style="top:20%;left:18%">📍</span>
+            <span class="absolute" style="top:35%;left:32%">📍</span>
+            <span class="absolute" style="top:25%;left:50%">📍</span>
+            <span class="absolute" style="top:45%;left:62%">📍</span>
+            <span class="absolute" style="top:30%;left:72%">📍</span>
+            <span class="absolute" style="top:55%;left:45%">📍</span>
+            <span class="absolute" style="top:60%;left:25%">📍</span>
+            <span class="absolute" style="top:40%;left:80%">📍</span>
+        </div>
+    </div>
+    {# CBP wordmark centred in hero #}
+    <div class="relative text-center text-white select-none">
+        <div class="text-lg font-extrabold tracking-widest opacity-10 leading-none">CBP</div>
+    </div>
+</div>
+
+{# ── Main content ── #}
+<main class="max-w-5xl mx-auto px-6 py-10">
+
+    {# Body text #}
+    {% if page.body %}
+    <div class="text-sm text-gray-700 leading-relaxed mb-10">
+        {{ page.body|richtext }}
+    </div>
+    {% endif %}
+
+    {# Four quick-link buttons #}
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+        <a href="{% if page.news_updates_page %}{% pageurl page.news_updates_page %}{% else %}#{% endif %}"
+           class="flex flex-col items-center justify-center gap-2 bg-[#163e7c] hover:bg-[#11305e] text-white rounded-full py-4 px-3 text-center text-sm font-medium shadow transition">
+            <span class="text-2xl">📰</span>
+            News & Updates
+        </a>
+
+        <a href="{% if page.laws_policies_page %}{% pageurl page.laws_policies_page %}{% else %}#{% endif %}"
+           class="flex flex-col items-center justify-center gap-2 bg-sky-500 hover:bg-sky-600 text-white rounded-full py-4 px-3 text-center text-sm font-medium shadow transition">
+            <span class="text-2xl">📋</span>
+            Laws & Related Policies
+        </a>
+
+        <a href="{% if page.training_page %}{% pageurl page.training_page %}{% else %}#{% endif %}"
+           class="flex flex-col items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full py-4 px-3 text-center text-sm font-medium shadow transition">
+            <span class="text-2xl">🎓</span>
+            Training & Development
+        </a>
+
+        <a href="{% if page.tools_services_page %}{% pageurl page.tools_services_page %}{% else %}#{% endif %}"
+           class="flex flex-col items-center justify-center gap-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full py-4 px-3 text-center text-sm font-medium shadow transition">
+            <span class="text-2xl">🛠️</span>
+            Tools & Services
+        </a>
+
+    </div>
+
+</main>
+{% endblock %}

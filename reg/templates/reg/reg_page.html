@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+
+{% block body_class %}template-blog-page{% endblock %}
+
+{% block content %}
+
+{# ── Hero banner ── #}
+<div class="w-full h-56 md:h-64 bg-gradient-to-br from-[#0a1f44] via-[#0e3a6e] to-[#1a5276] relative overflow-hidden flex items-center justify-center">
+    <div class="absolute inset-0 opacity-20"
+         style="background-image: radial-gradient(circle, #60a5fa 1px, transparent 1px); background-size: 28px 28px;"></div>
+    {% with hero=page.main_image %}
+    {% if hero %}
+        {% image hero fill-1400x400 class="absolute inset-0 w-full h-full object-cover opacity-40" %}
+    {% endif %}
+    {% endwith %}
+    <div class="relative text-white flex gap-8 text-2xl select-none pointer-events-none opacity-60">
+        <span style="margin-top:-20px">📍</span>
+        <span style="margin-top:10px">📍</span>
+        <span style="margin-top:-10px">📍</span>
+        <span style="margin-top:20px">📍</span>
+        <span style="margin-top:-5px">📍</span>
+    </div>
+</div>
+
+{# ── Content ── #}
+<main class="max-w-5xl mx-auto px-4 py-8 min-h-[60vh]">
+
+    {# Breadcrumb #}
+    <nav class="text-sm text-blue-600 mb-4 flex items-center gap-1 flex-wrap">
+        <a href="/" class="hover:underline">Home</a>
+        <span class="text-gray-400">›</span>
+        {% if page.get_parent %}
+        <a href="{% pageurl page.get_parent %}" class="hover:underline">{{ page.get_parent.title }}</a>
+        <span class="text-gray-400">›</span>
+        {% endif %}
+        <span class="text-gray-600">{{ page.title }}</span>
+    </nav>
+
+    {# Title + language toggle #}
+    <div class="flex items-start justify-between gap-4 flex-wrap mb-3">
+        <div class="flex items-start gap-2 flex-wrap flex-1 min-w-0">
+            <h2 class="text-2xl font-bold text-sky-700 leading-snug">
+                <span class="lang-en">{{ page.title }}</span>
+                <span class="lang-th hidden">{{ page.title_th|default:page.title }}</span>
+            </h2>
+            {% if page.first_published_at %}
+            <span class="text-xs bg-yellow-400 text-yellow-900 font-bold px-1.5 py-0.5 rounded mt-1 flex-shrink-0">NEW</span>
+            {% endif %}
+        </div>
+        {# Language switcher — segmented pill #}
+        <div class="inline-flex rounded-full overflow-hidden flex-shrink-0" style="border: 2px solid #0ea5e9;">
+            <button id="btn-en" onclick="setLang('en')"
+                    style="padding: 6px 20px; font-size: 0.875rem; font-weight: 600; background: #0ea5e9; color: white; transition: background 0.15s, color 0.15s;">EN</button>
+            <button id="btn-th" onclick="setLang('th')"
+                    style="padding: 6px 20px; font-size: 0.875rem; font-weight: 600; background: white; color: #0ea5e9; transition: background 0.15s, color 0.15s;">TH</button>
+        </div>
+    </div>
+
+    {# Tags — above date #}
+    {% if page.tags.all %}
+    <div class="flex flex-wrap gap-2 mb-3">
+        {% for tag in page.tags.all %}
+        <a href="{% pageurl page.get_parent %}?tag={{ tag }}"
+           class="text-xs bg-sky-100 text-sky-700 hover:bg-sky-200 px-2 py-1 rounded-full">
+            {{ tag }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {# Meta #}
+    <div class="flex items-center gap-4 text-xs text-gray-400 mb-6 flex-wrap">
+        <span>{{ page.date|date:"j F Y" }}</span>
+        {% with authors=page.authors.all %}
+        {% if authors %}
+        <span>· {% for author in authors %}{{ author.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+        {% endif %}
+        {% endwith %}
+    </div>
+
+    {# Two-column layout: thumbnail left (if exists), body right #}
+    <div class="flex flex-col md:flex-row gap-8 mb-6">
+
+        {% with thumb=page.main_image %}
+        {% if thumb %}
+        <div class="md:w-56 flex-shrink-0">
+            {% image thumb fill-220x200 class="rounded-lg shadow-md w-full object-cover" %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <div class="flex-1 min-w-0 text-sm text-gray-700 leading-relaxed space-y-4">
+            <div class="lang-en">{{ page.body_en|richtext }}</div>
+            <div class="lang-th hidden">{{ page.body_th|richtext }}</div>
+        </div>
+    </div>
+
+    {# Attachments #}
+    {% with attachments=page.attachments.all %}
+    {% if attachments %}
+    <div class="mb-8">
+        <h2 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-3">Attachments</h2>
+        <ul class="space-y-2">
+            {% for attachment in attachments %}
+            <li class="flex items-center gap-2">
+                <a href="{{ attachment.document.url }}"
+                   class="inline-flex items-center gap-2 text-sm text-blue-700 hover:underline"
+                   target="_blank" rel="noopener">
+                    📎 {{ attachment.display_title }}
+                </a>
+                {% if attachment.language %}
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-full
+                    {% if attachment.language == 'en' %}bg-[#163e7c] text-white
+                    {% elif attachment.language == 'th' %}bg-sky-500 text-white{% endif %}">
+                    {{ attachment.language|upper }}
+                </span>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {# Extra gallery images #}
+    {% with images=page.gallery_images.all %}
+    {% if images.count > 1 %}
+    <div class="mt-6">
+        <h2 class="text-sm font-semibold text-gray-600 uppercase tracking-wide mb-4">Gallery</h2>
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+            {% for item in images %}
+            {% if not forloop.first %}
+            <div>
+                {% image item.image fill-320x220 class="rounded-lg shadow w-full object-cover" %}
+                {% if item.caption %}
+                <p class="text-xs text-gray-400 mt-1 text-center">{{ item.caption }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {# Back link #}
+    {% if page.get_parent %}
+    <div class="border-t border-gray-100 pt-6">
+        <a href="{% pageurl page.get_parent %}" class="text-sm text-blue-600 hover:underline">← Back to {{ page.get_parent.title }}</a>
+    </div>
+    {% endif %}
+
+</main>
+
+<script>
+function setLang(lang) {
+    document.querySelectorAll('.lang-en').forEach(function(el) {
+        el.classList.toggle('hidden', lang !== 'en');
+    });
+    document.querySelectorAll('.lang-th').forEach(function(el) {
+        el.classList.toggle('hidden', lang !== 'th');
+    });
+    var enBtn = document.getElementById('btn-en');
+    var thBtn = document.getElementById('btn-th');
+    enBtn.style.background = lang === 'en' ? '#0ea5e9' : 'white';
+    enBtn.style.color     = lang === 'en' ? 'white'   : '#0ea5e9';
+    thBtn.style.background = lang === 'th' ? '#0ea5e9' : 'white';
+    thBtn.style.color     = lang === 'th' ? 'white'   : '#0ea5e9';
+    try { localStorage.setItem('cbr-lang', lang); } catch(e) {}
+}
+var urlLang = new URLSearchParams(window.location.search).get('lang');
+setLang(urlLang || localStorage.getItem('cbr-lang') || 'en');
+</script>
+{% endblock %}
